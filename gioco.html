@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icona-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#07040d"><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js")</script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Deepdelve 3</title>
 <meta name="claude:search" content="Deepdelve 3 is a pixel-art cave exploration platformer with procedurally generated levels. Pick one of four heroes, descend through eleven worlds of four levels each, dodge traps, fight monsters and bosses, blow up walls with bombs, climb ropes and collect gold and relics. Works with keyboard or touch buttons. Similar to a roguelike cave-delving platformer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,6 +53,15 @@ h1 small{display:block;font-size:.42em;letter-spacing:6px;margin-top:10px;color:
 .keys{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;color:var(--dim);font-size:13px}
 .keys kbd{font-family:var(--body);background:#2b1d45;border:1px solid var(--line);border-bottom-width:3px;padding:1px 6px;border-radius:4px;color:var(--ink)}
 .best{color:var(--gold);font-size:14px}
+.lobby-box{width:100%;max-width:520px;background:var(--panel);border:2px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.lobby-box input{min-width:0;background:#0d0816;border:2px solid var(--line);border-radius:5px;color:var(--ink);font:inherit;padding:10px;text-transform:uppercase}
+.lobby-box input:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.lobby-status{color:var(--dim);text-align:center;min-height:1.4em}
+.lobby-code{font-family:var(--disp);font-size:clamp(20px,6vw,32px);letter-spacing:5px;color:var(--gold);text-align:center;overflow-wrap:anywhere}
+.lobby-note{font-size:13px;color:var(--dim);text-align:center;line-height:1.4;margin:0}
+.lobby-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.lobby-actions .btn{font-size:11px;padding:13px 16px}
+.lobby-actions[hidden]{display:none}
 .stats{display:grid;grid-template-columns:auto auto;gap:6px 24px;font-size:16px}
 .stats span:nth-child(odd){color:var(--dim)}
 .stats span:nth-child(even){text-align:right;color:var(--gold)}
@@ -87,11 +96,38 @@ body:not(.playing) #pad{display:none!important}
         <div class="info" id="info"></div>
         <div class="row" id="worlds"></div>
         <button class="btn" id="btnPlay">SCENDI</button>
+        <button class="btn alt" id="btnOpenLobby">GIOCA ONLINE</button>
         <div class="keys">
-          <span><kbd>←</kbd><kbd>→</kbd> muovi</span><span><kbd>Spazio</kbd> salta</span><span><kbd>X</kbd> colpisci</span>
+          <span><kbd>←</kbd><kbd>→</kbd> muovi</span><span><kbd>Spazio</kbd> salta</span><span><kbd>Click SX</kbd> / <kbd>X</kbd> colpisci</span>
           <span><kbd>C</kbd> bomba</span><span><kbd>V</kbd> corda</span><span><kbd>↑</kbd> porta / scala</span><span><kbd>P</kbd> pausa</span>
         </div>
         <div class="best" id="best"></div>
+      </div>
+    </div>
+
+    <div id="lobby" class="screen shade">
+      <div class="wrap">
+        <h2>LOBBY ONLINE</h2>
+        <p class="tag">Condividi il codice con un amico: vedrete entrambi i giocatori, le bombe e le esplosioni. Se cadi, aspetta il prossimo livello per tornare in partita.</p>
+        <div class="lobby-box">
+          <div id="lobbyJoinActions" class="lobby-actions">
+            <button class="btn" id="btnCreateLobby">CREA LOBBY</button>
+            <input id="lobbyCodeInput" maxlength="20" autocomplete="off" placeholder="CODICE LOBBY" aria-label="Codice lobby">
+            <button class="btn alt" id="btnJoinLobby">ENTRA</button>
+          </div>
+          <div id="lobbyRoom" hidden>
+            <p class="lobby-note" id="lobbyRoomLabel">Codice da condividere</p>
+            <div class="lobby-code" id="lobbyCode"></div>
+            <p class="lobby-status" id="lobbyPlayers">In attesa di un amico…</p>
+            <div class="lobby-actions">
+              <button class="btn alt" id="btnCopyLobby">COPIA CODICE</button>
+              <button class="btn" id="btnStartLobby" hidden>INIZIA PARTITA</button>
+              <button class="btn alt" id="btnLeaveLobby">ESCI DALLA LOBBY</button>
+            </div>
+          </div>
+          <p class="lobby-status" id="lobbyStatus" role="status" aria-live="polite">Connessione online necessaria.</p>
+        </div>
+        <button class="btn alt" id="btnLobbyBack">INDIETRO</button>
       </div>
     </div>
 
@@ -118,6 +154,7 @@ body:not(.playing) #pad{display:none!important}
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -249,6 +286,11 @@ addEventListener('keydown',e=>{
  const k=KMAP[e.code];if(!k)return;e.preventDefault();audioInit();if(!e.repeat)press(k,1);else inp[k]=1;
 });
 addEventListener('keyup',e=>{const k=KMAP[e.code];if(k){press(k,0);e.preventDefault()}});
+cv.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='mouse'||e.button!==0||state!=='play')return;
+ e.preventDefault();audioInit();press('attack',1);
+});
+addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===0)press('attack',0)});
 addEventListener('blur',()=>{for(const k in inp)inp[k]=0});
 document.querySelectorAll('#pad button').forEach(b=>{
  const k=b.dataset.k;
@@ -411,6 +453,8 @@ function genArena(w,rng){
 let state='menu',run=null,LV=null,P=null,cam={x:0,y:0},tick=0,hitstop=0,shakeT=0,shakeM=0,introT=0,banner=null;
 let ENEMIES=[],ITEMS=[],CRATES=[],CHESTS=[],BOMBS=[],PROJ=[],PARTS=[],TEXTS=[],LIGHTS=[],BOSS=null,deadBossT=0,motes=[];
 let selChar=0,selWorld=0;
+const net={peer:null,conn:null,host:false,code:'',remote:null,started:false,playerId:''};
+let bombSerial=0;
 const tile=(x,y)=>(x<0||y<0||x>=LV.W||y>=LV.H)?2:LV.g[y*LV.W+x];
 const solid=(x,y)=>SOLID[tile(x,y)];
 const setTile=(x,y,v)=>{if(x>0&&y>0&&x<LV.W-1&&y<LV.H-1)LV.g[y*LV.W+x]=v};
@@ -443,8 +487,8 @@ function los(a,b){
 /* ---------- run / levels ---------- */
 function newPlayer(ci){const ch=CHARS[ci];return{ch,ci,x:0,y:0,w:10,h:13,vx:0,vy:0,face:1,hp:ch.hp,max:ch.hp,bombs:ch.bombs,ropes:ch.ropes,inv:0,atk:0,swing:0,onGround:false,
  climbing:false,coyote:0,jbuf:0,jumps:0,lcd:0,anim:0,air:false,fy:0,relics:[],dead:false,dt:0,hitWall:false,flash:0,killer:''}}
-function startRun(ci,w0){
- run={seed:(Math.random()*1e9)|0,world:w0,lvl:0,gold:0,kills:0,time:0,startW:w0};
+function startRun(ci,w0,seed){
+ run={seed:seed===undefined?(Math.random()*1e9)|0:seed,world:w0,lvl:0,gold:0,kills:0,time:0,startW:w0};
  P=newPlayer(ci);
  if(w0>0){P.bombs+=2*w0;P.ropes+=w0;P.hp=Math.min(P.max+1,P.hp+1);P.max=Math.max(P.max,P.hp)}
  loadLevel();
@@ -472,6 +516,17 @@ function nextLevel(){
  if(run.lvl>3){run.lvl=0;run.world++; if(run.world>=WORLDS.length){victory();return}
   P.hp=Math.min(P.max,P.hp+1);}
  loadLevel();
+ if(net.conn&&net.conn.open)sendNetwork(net.host?{type:'level-sync',world:run.world,lvl:run.lvl}:{type:'level-request',world:run.world,lvl:run.lvl});
+}
+function applyNetworkLevel(world,lvl){
+ if(!Number.isInteger(world)||!Number.isInteger(lvl)||world<0||world>=WORLDS.length||lvl<0||lvl>3)return;
+ const current=run.world*4+run.lvl,target=world*4+lvl;
+ if(target<=current)return;
+ const wasDead=P.dead;
+ if(world>run.world)P.hp=Math.min(P.max,P.hp+world-run.world);
+ run.world=world;run.lvl=lvl;loadLevel();
+ if(wasDead){P.dead=false;P.dt=0;P.hp=P.max;P.killer='';P.inv=180;P.vx=P.vy=0}
+ if(net.host)sendNetwork({type:'level-sync',world,lvl});
 }
 const pickGem=()=>{const q=Math.random();return q<.6?300:q<.9?500:800};
 function addItem(type,x,y,v){ITEMS.push({type,x,y,w:type==='gold'?7:8,h:6,vx:0,vy:0,v:v||0,t:0,onGround:false,hitWall:false})}
@@ -548,7 +603,11 @@ function hurtPlayer(d,src,fromx){
 function killPlayer(){const p=P;p.dead=true;p.dt=0;p.vy=-4;p.vx=0;p.hp=0;sfx.die();shake(8,20);burst(p.x+5,p.y+6,30,['#ff3b4e','#fff','#ffd84d'],4,50,.12)}
 function updatePlayer(){
  const p=P,c=p.ch;
- if(p.dead){p.vy=Math.min(p.vy+.25,6);p.y+=p.vy;p.x+=p.vx;p.dt++;if(p.dt===110)gameOver();return}
+ if(p.dead){
+  p.vy=Math.min(p.vy+.25,6);p.y+=p.vy;p.x+=p.vx;p.dt++;
+  if(p.dt>=110&&!(net.conn&&net.conn.open&&(!net.remote||!net.remote.dead)))gameOver();
+  return;
+ }
  const ax=(inp.right?1:0)-(inp.left?1:0);
  if(p.inv>0)p.inv--;if(p.atk>0)p.atk--;if(p.flash>0)p.flash--;p.anim++;if(p.lcd>0)p.lcd--;
  const cx=p.x+p.w/2,cy=p.y+p.h/2,onLad=tile(Math.floor(cx/T),Math.floor(cy/T))===4;
@@ -580,7 +639,11 @@ function updatePlayer(){
  if(inp.attackP&&p.atk<=0){p.atk=18;p.swing++;sfx.whip();if(c.dig)digFront()}
  if(p.atk>=8&&p.atk<=14)meleeHit();
  if(inp.bombP&&p.bombs>0){p.bombs--;const th=!inp.down;
-  BOMBS.push({x:p.x+p.w/2-5,y:p.y+2,w:10,h:10,vx:th?p.face*2.1+p.vx*.5:0,vy:th?-2.2:0,fuse:90,onGround:false,hitWall:false});sfx.fuse()}
+  const b={id:`${net.playerId||'solo'}-${++bombSerial}`,x:p.x+p.w/2-5,y:p.y+2,w:10,h:10,vx:th?p.face*2.1+p.vx*.5:0,vy:th?-2.2:0,fuse:90,r:hasR('belt')?58:44,onGround:false,hitWall:false};
+  BOMBS.push(b);
+  if(net.conn&&net.conn.open)sendNetwork({type:'bomb-place',id:b.id,x:b.x,y:b.y,vx:b.vx,vy:b.vy,fuse:b.fuse,r:b.r,world:run.world,lvl:run.lvl});
+  sfx.fuse();
+ }
  if(inp.ropeP&&p.ropes>0)useRope();
  /* door */
  if(tile(Math.floor(cx/T),Math.floor(cy/T))===5&&(inp.upP||inp.intP)&&!LV.locked){nextLevel();return}
@@ -640,7 +703,11 @@ function updateBombs(){
   if(b.onGround){b.vx*=.75;if(Math.abs(b.vy)>.1)b.vy=0}
   if(b.hitWall)b.vx=0;
   if(b.fuse%12===0&&b.fuse>0)burst(b.x+5,b.y,1,'#ffb347',.5,10,-.02,1);
-  if(b.fuse<=0){b.dead=true;explode(b.x+5,b.y+5,hasR('belt')?58:44)}
+  if(b.fuse<=0&&!b.remote){
+   b.dead=true;
+   if(net.conn&&net.conn.open)sendNetwork({type:'bomb-explode',id:b.id,x:b.x+5,y:b.y+5,r:b.r||44,world:run.world,lvl:run.lvl});
+   explode(b.x+5,b.y+5,b.r||44);
+  }else if(b.fuse<0)b.fuse=0;
  }
  BOMBS=BOMBS.filter(b=>!b.dead);
 }
@@ -793,6 +860,8 @@ function update(){
  run.time++;LV.t++;if(introT>0)introT--;
  updatePlayer();if(state!=='play'){clearEdges();return}
  updateEnemies();updateBoss();updateBombs();updateProj();updateItems();updateTraps();updateGhost();updateParts();updateCam();
+ if(net.conn&&net.conn.open&&P&&tick%6===0)sendNetwork({type:'state',x:P.x,y:P.y,ci:P.ci,face:P.face,anim:P.anim,air:!P.onGround&&!P.climbing,climbing:P.climbing,dead:P.dead,world:run.world,lvl:run.lvl,
+  bombs:BOMBS.filter(b=>!b.dead&&!b.remote).map(b=>({id:b.id,x:b.x,y:b.y,vx:b.vx,vy:b.vy,fuse:b.fuse}))});
  if(shakeT>0)shakeT--;else shakeM=0;
  clearEdges();
 }
@@ -878,6 +947,12 @@ function drawPlayer(){
     c.strokeStyle='rgba(255,255,255,.5)';c.beginPath();c.arc(hx,hy,len*.9,f>0?-1:Math.PI-0.2,f>0?.2:Math.PI+1,false);c.stroke()}
   }
  }
+}
+function drawRemotePlayer(){
+ const r=net.remote;if(!r||state==='menu'||r.world!==run.world||r.lvl!==run.lvl||!Number.isFinite(r.x)||!Number.isFinite(r.y))return;
+ const c=ctx;c.save();c.globalAlpha=r.dead?.42:.72;
+ heroSprite(c,CHARS[clamp(r.ci|0,0,CHARS.length-1)],Math.round(r.x-3),Math.round(r.y-3),r.face||1,r.anim||0,{run:!r.dead&&!r.air&&!r.climbing,air:!!r.dead||!!r.air,climb:!!r.climbing});
+ c.restore();txt(r.dead?'CADUTO':CHARS[clamp(r.ci|0,0,CHARS.length-1)].name.split(' ')[0],Math.round(r.x+5-cam.x),Math.round(r.y-14-cam.y),r.dead?'#ff6b7e':'#4fe6d4','center');
 }
 function drawEnemy(e){
  const c=ctx,x=Math.round(e.x),y=Math.round(e.y),f=e.anim;
@@ -1002,7 +1077,7 @@ function render(){
  drawTiles();
  if(state!=='menu'&&P){
   for(const c of CHESTS)drawChest(c);for(const c of CRATES)drawCrate(c);for(const it of ITEMS)drawItem(it);
-  for(const e of ENEMIES)drawEnemy(e);drawBoss();for(const b of BOMBS)drawBomb(b);for(const q of PROJ)drawProj(q);drawPlayer();
+  for(const e of ENEMIES)drawEnemy(e);drawBoss();for(const b of BOMBS)drawBomb(b);for(const q of PROJ)drawProj(q);drawPlayer();drawRemotePlayer();
  }
  for(const q of PARTS){ctx.globalAlpha=clamp(q.life/q.max*1.5,0,1);ctx.fillStyle=q.col;ctx.fillRect(Math.round(q.x),Math.round(q.y),q.size,q.size)}ctx.globalAlpha=1;
  drawLight();
@@ -1027,6 +1102,7 @@ function drawHUD(){
  const t=Math.floor(run.time/60);txt(`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`,Wl-pad-40,pad+11,'#a99abf','left');
  if(!LV.boss){const lim=(p.ch.ghost||1)*8400;if(LV.t>lim*.8&&(tick>>4)%2===0)txt('FANTASMA!',Wl/2,Hl-14,'#ff6b7e','center')}
  if(BOSS&&!BOSS.dead&&BOSS.state!=='intro'){const w=Math.min(160,Wl-60),x=(Wl-w)/2,y2=Hl-18;R(c,x-1,y2-1,w+2,8,'#000');R(c,x,y2,w,6,'#3a1a2a');R(c,x,y2,w*BOSS.hp/BOSS.maxhp,6,BOSS.col);txt(BOSS.name,Wl/2,y2-11,'#fff','center')}
+ if(p.dead&&net.conn&&net.conn.open){const y2=Hl/2-24;R(c,8,y2,Wl-16,48,'rgba(0,0,0,.8)');txt('SEI CADUTO',Wl/2,y2+4,'#ff6b7e','center');txt('ATTENDI IL PROSSIMO',Wl/2,y2+19,'#fff','center');txt('LIVELLO PER TORNARE',Wl/2,y2+32,'#fff','center')}
  if(introT>0){const a=Math.min(1,introT/30,(170-introT)/12);c.globalAlpha=Math.max(0,a);c.fillStyle='rgba(0,0,0,.55)';c.fillRect(0,Hl/2-34,Wl,58);
   txt(`MONDO ${run.world+1} - LIVELLO ${run.lvl+1}`,Wl/2,Hl/2-26,'#ffd84d','center');txt(WORLDS[run.world].name.toUpperCase(),Wl/2,Hl/2-10,'#fff','center');txt(run.lvl===3?'COMBATTI IL GUARDIANO':WORLDS[run.world].sub,Wl/2,Hl/2+6,'#a99abf','center');c.globalAlpha=1}
  if(banner){const a=Math.min(1,banner.t/20,(220-banner.t)/10+.2);c.globalAlpha=clamp(a,0,1);c.fillStyle='rgba(0,0,0,.65)';c.fillRect(0,Hl*.28,Wl,34);c.fillStyle='#ffd84d';c.fillRect(0,Hl*.28,Wl,1);c.fillRect(0,Hl*.28+34,Wl,1);
@@ -1035,7 +1111,7 @@ function drawHUD(){
 function cw(){return 0}
 
 /* ---------- screens ---------- */
-function show(id){['menu','over','pause'].forEach(s=>$(s).classList.toggle('on',s===id))}
+function show(id){['menu','over','pause','lobby'].forEach(s=>$(s).classList.toggle('on',s===id))}
 function setPause(on){if(on&&state==='play'){state='paused';show('pause')}else if(!on&&state==='paused'){state='play';show(null)}}
 function toggleMute(){muted=!muted;$('btnMute').textContent=muted?'×':'♪'}
 function fmtTime(f){const s=Math.floor(f/60);return `${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
@@ -1049,7 +1125,7 @@ function endScreen(win){
 }
 function gameOver(){endScreen(false)}
 function victory(){SAVE.maxW=WORLDS.length-1;endScreen(true)}
-function toMenu(){state='menu';document.body.classList.remove('playing');menuLV=null;menuT=0;show('menu');buildMenu()}
+function toMenu(){closeLobby();state='menu';document.body.classList.remove('playing');menuLV=null;menuT=0;show('menu');buildMenu()}
 
 /* ---------- menu ---------- */
 const cardCtx=[];
@@ -1072,6 +1148,130 @@ function refreshMenu(){
   <div class="stat"><span>Cuori</span>${bar(c.hp,6)}</div><div class="stat"><span>Bombe</span>${bar(c.bombs,6)}</div>
   <div class="stat"><span>Corde</span>${bar(c.ropes,6)}</div><div class="stat"><span>Velocità</span>${bar(Math.round((c.speed-.9)/.2),5)}</div>`;
 }
+function lobbyStatus(message){$('lobbyStatus').textContent=message}
+function showLobbyRoom(message){
+ $('lobbyJoinActions').hidden=true;$('lobbyRoom').hidden=false;$('lobbyCode').textContent=net.code.toUpperCase();
+ $('lobbyRoomLabel').textContent=net.host?'Condividi questo codice con un amico':'Codice lobby';
+ $('btnStartLobby').hidden=!net.host||!net.conn||!net.conn.open;
+ $('lobbyPlayers').textContent=message;
+}
+function sendNetwork(message){
+ if(!net.conn||!net.conn.open)return;
+ try{net.conn.send(message)}catch(e){lobbyStatus('Errore di rete: '+e.message)}
+}
+function updateLobbyPlayers(){
+ const connected=!!(net.conn&&net.conn.open);
+ $('btnStartLobby').hidden=!net.host||!connected;
+ $('lobbyPlayers').textContent=connected
+  ?`2 giocatori: ${CHARS[selChar].name} + ${CHARS[net.remote?clamp(net.remote.ci|0,0,CHARS.length-1):0].name}`
+  :'In attesa di un amico…';
+ if(net.host)sendNetwork({type:'lobby',players:connected?2:1});
+}
+function closeLobby(){
+ const conn=net.conn,peer=net.peer;
+ net.conn=null;net.peer=null;net.remote=null;net.host=false;net.code='';net.started=false;net.playerId='';
+ if(conn){if(conn.open)conn.send({type:'leave'});conn.close()}
+ if(peer)peer.destroy();
+ $('lobbyJoinActions').hidden=false;$('lobbyRoom').hidden=true;$('lobbyCodeInput').value='';
+}
+function bindLobbyConnection(conn,isHost){
+ net.conn=conn;
+ conn.on('open',()=>{
+  if(net.conn!==conn)return;
+  $('lobbyRoom').hidden=false;$('lobbyJoinActions').hidden=true;
+  if(isHost){
+   lobbyStatus('Lobby pronta: condividi il codice per invitare un amico.');
+   sendNetwork({type:'welcome',ci:selChar,world:selWorld});
+   updateLobbyPlayers();
+  }else{
+   lobbyStatus('Connesso! In attesa che il proprietario avvii la partita.');
+   sendNetwork({type:'hello',ci:selChar});
+   showLobbyRoom('Connesso alla lobby.');
+  }
+ });
+ conn.on('data',message=>{
+  if(!message||typeof message!=='object')return;
+  if(message.type==='hello'&&net.host){
+   net.remote={ci:clamp(message.ci|0,0,CHARS.length-1)};
+   updateLobbyPlayers();
+  }else if(message.type==='welcome'&&!net.host){
+   net.remote={ci:clamp(message.ci|0,0,CHARS.length-1)};
+   if(Number.isInteger(message.world))selWorld=clamp(message.world,0,WORLDS.length-1);
+   showLobbyRoom('Connesso alla lobby. In attesa del proprietario…');
+   lobbyStatus('Connesso! In attesa che il proprietario avvii la partita.');
+  }else if(message.type==='lobby'&&!net.host){
+   $('lobbyPlayers').textContent=message.players===2?'Tu e il proprietario siete nella lobby.':'In attesa di un amico…';
+  }else if(message.type==='start'&&!net.host){
+   net.remote={ci:clamp(message.ci|0,0,CHARS.length-1)};
+   startNetworkGame(message);
+  }else if(message.type==='state'&&Number.isFinite(message.x)&&Number.isFinite(message.y)){
+   net.remote={ci:clamp(message.ci|0,0,CHARS.length-1),x:message.x,y:message.y,face:message.face,anim:message.anim,air:message.air,climbing:message.climbing,dead:message.dead,world:message.world,lvl:message.lvl};
+   if(Array.isArray(message.bombs))for(const snapshot of message.bombs.slice(0,20)){
+    if(!snapshot||typeof snapshot.id!=='string'||!Number.isFinite(snapshot.x)||!Number.isFinite(snapshot.y))continue;
+    const bomb=BOMBS.find(b=>b.id===snapshot.id&&b.remote);
+    if(bomb){bomb.x=snapshot.x;bomb.y=snapshot.y;bomb.vx=clamp(snapshot.vx||0,-8,8);bomb.vy=clamp(snapshot.vy||0,-8,8);bomb.fuse=clamp(snapshot.fuse|0,0,180)}
+   }
+  }else if(message.type==='bomb-place'&&typeof message.id==='string'&&Number.isFinite(message.x)&&Number.isFinite(message.y)&&message.world===run.world&&message.lvl===run.lvl){
+   if(!BOMBS.some(b=>b.id===message.id))BOMBS.push({id:message.id,x:message.x,y:message.y,w:10,h:10,vx:clamp(message.vx||0,-8,8),vy:clamp(message.vy||0,-8,8),fuse:clamp(message.fuse|0,1,180),r:clamp(message.r|0,20,120),remote:true,onGround:false,hitWall:false});
+  }else if(message.type==='bomb-explode'&&typeof message.id==='string'&&Number.isFinite(message.x)&&Number.isFinite(message.y)&&message.world===run.world&&message.lvl===run.lvl){
+   const b=BOMBS.find(q=>q.id===message.id&&q.remote);
+   if(b){b.dead=true;BOMBS=BOMBS.filter(q=>!q.dead);explode(message.x,message.y,clamp(message.r|0,20,120))}
+  }else if(message.type==='level-request'&&net.host){
+   applyNetworkLevel(message.world,message.lvl);
+  }else if(message.type==='level-sync'&&!net.host){
+   applyNetworkLevel(message.world,message.lvl);
+  }else if(message.type==='leave'){
+   net.remote=null;
+   if(net.host){net.conn=null;conn.close();updateLobbyPlayers();lobbyStatus('L’amico ha lasciato la lobby.')}
+   else lobbyStatus('Il proprietario ha chiuso la lobby.');
+  }
+ });
+ conn.on('close',()=>{
+  if(net.conn!==conn)return;
+  net.conn=null;net.remote=null;updateLobbyPlayers();
+  lobbyStatus(net.host?'Connessione interrotta. Il codice resta attivo.':'Connessione alla lobby interrotta.');
+ });
+ conn.on('error',error=>lobbyStatus('Errore di connessione: '+error.message));
+}
+function createLobby(){
+ closeLobby();show('lobby');
+ if(!window.Peer){lobbyStatus('Impossibile caricare PeerJS. Controlla la connessione a Internet e ricarica la pagina.');return}
+ const chars='abcdefghjkmnpqrstuvwxyz23456789';net.code='';
+ for(let i=0;i<6;i++)net.code+=chars[(Math.random()*chars.length)|0];
+ net.host=true;net.playerId='host';lobbyStatus('Creazione della lobby…');
+ try{
+  net.peer=new Peer(net.code);
+  net.peer.on('open',id=>{net.code=id;showLobbyRoom('In attesa di un amico…');lobbyStatus('Lobby pronta: condividi il codice per invitare un amico.')});
+  net.peer.on('connection',conn=>{
+   if(net.conn&&net.conn.open){conn.close();return}
+   bindLobbyConnection(conn,true);
+  });
+  net.peer.on('error',error=>lobbyStatus('Impossibile creare la lobby: '+error.message));
+ }catch(e){lobbyStatus('Impossibile creare la lobby: '+e.message)}
+}
+function joinLobby(){
+ const code=$('lobbyCodeInput').value.trim().toLowerCase();
+ show('lobby');
+ if(!window.Peer){lobbyStatus('Impossibile caricare PeerJS. Controlla la connessione a Internet e ricarica la pagina.');return}
+ if(!/^[a-z0-9]{4,20}$/.test(code)){lobbyStatus('Inserisci un codice valido (da 4 a 20 lettere o numeri).');return}
+ closeLobby();show('lobby');
+ net.code=code;net.host=false;net.playerId='guest';lobbyStatus('Connessione alla lobby…');
+ try{
+  net.peer=new Peer();
+  net.peer.on('open',()=>bindLobbyConnection(net.peer.connect(code,{reliable:true})));
+  net.peer.on('error',error=>lobbyStatus('Impossibile entrare nella lobby: '+error.message));
+ }catch(e){lobbyStatus('Impossibile entrare nella lobby: '+e.message)}
+}
+function startNetworkGame(message){
+ if(!message||!Number.isInteger(message.seed)||!Number.isInteger(message.world))return;
+ net.started=true;audioInit();show(null);
+ startRun(selChar,clamp(message.world,0,WORLDS.length-1),message.seed);
+}
+function startLobbyGame(){
+ if(!net.host||!net.conn||!net.conn.open)return;
+ const message={type:'start',seed:(Math.random()*1e9)|0,world:selWorld,ci:selChar};
+ sendNetwork(message);startNetworkGame(message);
+}
 let cardT=0;
 setInterval(()=>{
  cardT++;
@@ -1079,12 +1279,23 @@ setInterval(()=>{
  $('cards').querySelectorAll('canvas').forEach(cn=>{});
 },350);
 $('btnPlay').onclick=()=>{audioInit();show(null);startRun(selChar,selWorld)};
-$('btnAgain').onclick=()=>{audioInit();show(null);startRun(selChar,selWorld)};
+$('btnAgain').onclick=()=>{closeLobby();audioInit();show(null);startRun(selChar,selWorld)};
 $('btnMenu').onclick=toMenu;
 $('btnResume').onclick=()=>setPause(false);
 $('btnQuit').onclick=()=>{state='over';toMenu()};
 $('btnPause').onclick=()=>{if(state==='play')setPause(true);else setPause(false)};
 $('btnMute').onclick=toggleMute;
+$('btnOpenLobby').onclick=()=>{show('lobby');$('lobbyJoinActions').hidden=false;$('lobbyRoom').hidden=true;lobbyStatus('Connessione online necessaria.')};
+$('btnCreateLobby').onclick=createLobby;
+$('btnJoinLobby').onclick=joinLobby;
+$('lobbyCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinLobby()});
+$('btnCopyLobby').onclick=async()=>{
+ try{await navigator.clipboard.writeText(net.code.toUpperCase());lobbyStatus('Codice copiato negli appunti.')}
+ catch(e){lobbyStatus('Copia non disponibile: seleziona il codice e copialo manualmente.')}
+};
+$('btnStartLobby').onclick=startLobbyGame;
+$('btnLeaveLobby').onclick=()=>{closeLobby();lobbyStatus('Lobby chiusa.');show('lobby')};
+$('btnLobbyBack').onclick=()=>{closeLobby();toMenu()};
 
 /* ---------- loop ---------- */
 let last=performance.now(),acc=0;
