@@ -1,0 +1,42 @@
+name: Build Deepdelve 3 Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Deepdelve3-Windows/**'
+      - '.github/workflows/build-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish Windows x64 app
+        run: dotnet publish Deepdelve3-Windows/Deepdelve3.Windows.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true
+
+      - name: Prepare distributable folder
+        shell: pwsh
+        run: |
+          $publish = 'Deepdelve3-Windows/bin/Release/net8.0-windows/win-x64/publish'
+          if (!(Test-Path "$publish/Deepdelve3.Windows.exe")) { throw 'EXE non trovato dopo la compilazione.' }
+          if (!(Test-Path "$publish/gioco.html")) { Copy-Item 'Deepdelve3-Windows/gioco.html' $publish }
+          Compress-Archive -Path "$publish/*" -DestinationPath 'Deepdelve3-Windows-x64.zip' -Force
+
+      - name: Upload EXE and game package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Deepdelve3-Windows-x64
+          path: Deepdelve3-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
